@@ -33,3 +33,10 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Perkakas agen lokal
+.agents/
+.claude/
+.freebuff/
+.cloud-attachments/
+skills-lock.json

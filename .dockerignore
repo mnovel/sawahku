@@ -1,0 +1,14 @@
+# .git
+# .github
+node_modules
+dist
+dist-ssr
+pb_data
+.pb
+backups
+tes.zip
+.env
+.env.*
+deploy
+docs
+*.log

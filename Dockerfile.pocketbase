@@ -1,0 +1,5 @@
+# PocketBase dengan skema SawahKu ikut di dalam image, sehingga server tidak
+# perlu menyalin folder migrasi.
+FROM ghcr.io/muchobien/pocketbase:0.40.5
+
+COPY pb_migrations /pb_migrations

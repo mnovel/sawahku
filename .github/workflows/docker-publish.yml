@@ -1,0 +1,103 @@
+name: Build & Push Docker Images
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+      - ".gitignore"
+      - ".github/**"
+  workflow_dispatch:
+
+concurrency:
+  group: docker-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  WEB_IMAGE: mnovel78/sawahku
+  PB_IMAGE: mnovel78/sawahku-pocketbase
+
+jobs:
+  build-and-push:
+    name: Multi-arch build (amd64 + arm64)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+        with:
+          platforms: arm64
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Metadata frontend
+        id: meta-web
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.WEB_IMAGE }}
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=sha,format=short,prefix=
+            type=ref,event=branch
+          labels: |
+            org.opencontainers.image.title=SawahKu
+            org.opencontainers.image.description=Frontend SawahKu (React + Vite) disajikan nginx.
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+
+      - name: Build dan push frontend
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta-web.outputs.tags }}
+          labels: ${{ steps.meta-web.outputs.labels }}
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,mode=max,scope=web
+
+      - name: Metadata PocketBase
+        id: meta-pb
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.PB_IMAGE }}
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=sha,format=short,prefix=
+            type=ref,event=branch
+          labels: |
+            org.opencontainers.image.title=SawahKu PocketBase
+            org.opencontainers.image.description=PocketBase 0.40.5 dengan skema SawahKu.
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+
+      - name: Build dan push PocketBase
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile.pocketbase
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta-pb.outputs.tags }}
+          labels: ${{ steps.meta-pb.outputs.labels }}
+          cache-from: type=gha,scope=pocketbase
+          cache-to: type=gha,mode=max,scope=pocketbase
+
+      - name: Verifikasi manifest
+        run: |
+          docker buildx imagetools inspect "${WEB_IMAGE}:latest"
+          docker buildx imagetools inspect "${PB_IMAGE}:latest"
