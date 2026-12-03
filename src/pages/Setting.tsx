@@ -13,7 +13,22 @@ import {
   Image as ImageIcon,
   Globe,
   Search,
+  PenTool,
+  Eraser,
 } from "lucide-react";
+import TandaTanganModal from "../components/transaksi/TandaTanganModal";
+
+/** Mengubah data URL hasil gambar tanda tangan menjadi File untuk diunggah. */
+function dataUrlToFile(dataUrl: string, filename: string) {
+  const [header, body] = dataUrl.split(",");
+  const mime = header.match(/data:(.*?);base64/)?.[1] || "image/png";
+  const binary = atob(body);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return new File([bytes], filename, { type: mime });
+}
 
 export default function Setting() {
   const { toast } = useNotify();
@@ -24,6 +39,14 @@ export default function Setting() {
   // State untuk menangani file logo
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [currentLogoUrl, setCurrentLogoUrl] = useState<string | null>(null);
+
+  // Tanda tangan pengelola: digambar lewat modal, disimpan sebagai file di
+  // PocketBase (field ttd_pengelola pada koleksi setting).
+  const [ttdOpen, setTtdOpen] = useState(false);
+  const [ttdFile, setTtdFile] = useState<File | null>(null);
+  const [ttdPreviewUrl, setTtdPreviewUrl] = useState<string | null>(null);
+  const [currentTtdUrl, setCurrentTtdUrl] = useState<string | null>(null);
+  const [ttdDihapus, setTtdDihapus] = useState(false);
 
   // State form hanya untuk text fields
   const [form, setForm] = useState({
@@ -57,6 +80,12 @@ export default function Setting() {
           catatan_nota: data.catatan_nota || "",
           domain: data.domain || "",
         });
+
+        setCurrentTtdUrl(
+          data.ttd_pengelola
+            ? pb.files.getURL(data, data.ttd_pengelola)
+            : null,
+        );
 
         // Gunakan pb.files.getURL (huruf kapital) untuk menghindari warning
         if (data.logo) {
@@ -93,6 +122,13 @@ export default function Setting() {
         data.append("logo", logoFile);
       }
 
+      // Tanda tangan pengelola: kirim file baru, atau kosongkan jika dihapus
+      if (ttdFile) {
+        data.append("ttd_pengelola", ttdFile);
+      } else if (ttdDihapus) {
+        data.append("ttd_pengelola", "");
+      }
+
       if (settingId) {
         await pb.collection("setting").update(settingId, data);
       } else {
@@ -102,12 +138,17 @@ export default function Setting() {
 
       toast("Pengaturan aplikasi berhasil diperbarui!", "success");
 
-      // Reset file input dan reload untuk mendapatkan URL logo baru
+      // Reset file input dan reload untuk mendapatkan URL logo/TTD baru
       setLogoFile(null);
+      setTtdFile(null);
+      setTtdPreviewUrl(null);
+      setTtdDihapus(false);
       loadSetting();
-    } catch (err) {
+    } catch (err: any) {
       console.error(err);
-      toast("Gagal menyimpan pengaturan.", "error");
+      const pesan =
+        err?.response?.message || err?.message || "Periksa koneksi";
+      toast(`Gagal menyimpan pengaturan: ${pesan}`, "error");
     } finally {
       setSaving(false);
     }
@@ -327,6 +368,56 @@ export default function Setting() {
               </div>
             </div>
 
+            {/* Upload Tanda Tangan Pengelola (PocketBase File) */}
+            <div className="mt-5 flex flex-col items-start gap-4 rounded-xl border border-slate-200 bg-slate-50 p-4 sm:flex-row sm:items-center">
+              <div className="flex h-20 w-32 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-white p-2">
+                {ttdPreviewUrl || currentTtdUrl ? (
+                  <img
+                    src={ttdPreviewUrl || currentTtdUrl || ""}
+                    alt="Tanda tangan pengelola"
+                    className="h-full w-full object-contain"
+                  />
+                ) : (
+                  <PenTool className="text-slate-300" size={24} />
+                )}
+              </div>
+              <div className="w-full flex-1">
+                <p className="mb-1 block text-sm font-medium text-slate-700">
+                  Tanda Tangan Pengelola
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setTtdOpen(true)}
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold text-white transition-colors hover:bg-emerald-700"
+                  >
+                    <PenTool size={14} />
+                    {ttdPreviewUrl || currentTtdUrl
+                      ? "Gambar Ulang TTD"
+                      : "Gambar TTD"}
+                  </button>
+                  {(ttdPreviewUrl || currentTtdUrl) && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setTtdFile(null);
+                        setTtdPreviewUrl(null);
+                        setTtdDihapus(true);
+                      }}
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-slate-200 px-3 py-2 text-xs font-bold text-slate-600 transition-colors hover:bg-slate-300"
+                    >
+                      <Eraser size={14} /> Hapus
+                    </button>
+                  )}
+                </div>
+                <p className="mt-1 text-xs text-slate-400">
+                  Digambar langsung di sini, lalu dipakai otomatis pada nota,
+                  kuitansi, dan kontrak. Biarkan kosong untuk memakai TTD
+                  bawaan.
+                </p>
+              </div>
+            </div>
+
             <div className="mt-5">
               <label className="block text-sm font-medium text-slate-700 mb-1.5">
                 Alamat / Lokasi Usaha
@@ -386,6 +477,17 @@ export default function Setting() {
           </button>
         </div>
       </form>
+
+      <TandaTanganModal
+        isOpen={ttdOpen}
+        title="Tanda Tangan Pengelola"
+        onClose={() => setTtdOpen(false)}
+        onSave={(dataUrl) => {
+          setTtdFile(dataUrlToFile(dataUrl, "ttd-pengelola.png"));
+          setTtdPreviewUrl(dataUrl);
+          setTtdDihapus(false);
+        }}
+      />
     </div>
   );
 }

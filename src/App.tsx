@@ -12,6 +12,7 @@ import Laporan from "./pages/Laporan";
 import NotaDetail from "./pages/NotaDetail";
 import Setting from "./pages/Setting";
 import LandingHome from "./pages/LandingHome";
+import SawahDetail from "./pages/SawahDetail";
 import NotFound from "./pages/NotFound";
 
 function ProtectedRoute() {
@@ -27,7 +28,11 @@ export default function App() {
         <BrowserRouter>
           <Routes>
             {/* === RUTE PUBLIK (Bisa diakses tanpa login) === */}
-            <Route path={ROUTES.HOME} element={<LandingHome />} />            
+            <Route path={ROUTES.HOME} element={<LandingHome />} />
+            <Route
+              path={ROUTES.SAWAH_DETAIL(":id")}
+              element={<SawahDetail />}
+            />
             <Route path={ROUTES.NOTA_DETAIL(":id")} element={<NotaDetail />} />      
             <Route path={ROUTES.LOGIN} element={<Login />} />             
 

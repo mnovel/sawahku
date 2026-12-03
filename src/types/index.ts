@@ -89,6 +89,7 @@ export interface SettingApp {
   nama_pengelola?: string;
   domain?: string;
   logo?: string;
+  ttd_pengelola?: string;
   alamat?: string;
   nomor_wa?: string;
   catatan_nota?: string;

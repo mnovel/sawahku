@@ -43,6 +43,7 @@ interface SawahType {
   status: string;
   url_maps?: string;
   deskripsi?: string;
+  foto?: string;
   expand?: {
     "sertifikat(sawah)"?: SertifikatType[];
   };
@@ -68,6 +69,21 @@ export default function Sawah() {
     url_maps: "",
     deskripsi: "",
   });
+
+  // Foto lahan: file baru, pratinjau, dan penanda hapus foto lama.
+  const [fotoFile, setFotoFile] = useState<File | null>(null);
+  const [fotoUrl, setFotoUrl] = useState("");
+  const [fotoPreview, setFotoPreview] = useState("");
+  const [hapusFoto, setHapusFoto] = useState(false);
+
+  function resetFoto(record?: SawahType) {
+    setFotoFile(null);
+    setHapusFoto(false);
+    setFotoPreview("");
+    setFotoUrl(
+      record?.foto ? pb.files.getURL(record as any, record.foto) : "",
+    );
+  }
 
   const [sertifikatList, setSertifikatList] = useState<
     {
@@ -203,15 +219,31 @@ export default function Sawah() {
     };
 
     try {
+      // Kirim sebagai multipart saat ada foto baru atau foto dihapus, agar
+      // PocketBase bisa memproses field file `foto`.
+      const buildSawahBody = (isCreate: boolean) => {
+        const payload: Record<string, unknown> = isCreate
+          ? { ...sawahPayload, status: "tersedia" }
+          : { ...sawahPayload };
+        if (!fotoFile && !hapusFoto) return payload;
+
+        const fd = new FormData();
+        Object.entries(payload).forEach(([key, value]) =>
+          fd.append(key, String(value ?? "")),
+        );
+        if (fotoFile) fd.append("foto", fotoFile);
+        else if (hapusFoto) fd.append("foto", "");
+        return fd;
+      };
+
       let sawahId = editId;
 
       if (editId) {
-        await pb.collection("sawah").update(editId, sawahPayload);
+        await pb.collection("sawah").update(editId, buildSawahBody(false));
       } else {
-        const newSawah = await pb.collection("sawah").create({
-          ...sawahPayload,
-          status: "tersedia",
-        });
+        const newSawah = await pb
+          .collection("sawah")
+          .create(buildSawahBody(true));
         sawahId = newSawah.id;
       }
 
@@ -263,6 +295,7 @@ export default function Sawah() {
         },
       ]);
       setEditId(null);
+      resetFoto();
       toast(
         editId
           ? "Data sawah & sertifikat berhasil diperbarui!"
@@ -381,6 +414,7 @@ export default function Sawah() {
               },
             ]);
             setEditId(null);
+            resetFoto();
             setIsModalOpen(true);
           }}
           className="w-full md:w-auto flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2.5 rounded-xl font-medium transition-all shadow-sm cursor-pointer"
@@ -596,6 +630,7 @@ export default function Sawah() {
                           ]);
                         }
                         setEditId(s.id);
+                        resetFoto(s);
                         setIsModalOpen(true);
                       }}
                       className="px-3 py-1.5 bg-blue-50 text-blue-700 rounded-lg text-xs font-medium border border-blue-200 cursor-pointer"
@@ -825,6 +860,7 @@ export default function Sawah() {
                                   ]);
                                 }
                                 setEditId(s.id);
+                                resetFoto(s);
                                 setIsModalOpen(true);
                               }}
                               className="p-2 text-slate-400 hover:text-blue-600 hover:bg-slate-100 rounded-xl transition-all cursor-pointer"
@@ -905,10 +941,10 @@ export default function Sawah() {
 
       {/* MODAL FORM TAMBAH / EDIT SAWAH & MULTI SERTIFIKAT */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200 max-h-[90vh] flex flex-col">
-            <div className="flex justify-between items-center px-6 py-4 border-b border-slate-100 bg-slate-50/50">
-              <h3 className="text-lg font-bold text-slate-800">
+        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto p-2 sm:items-center sm:p-4 bg-slate-900/40 backdrop-blur-sm">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200 max-h-[calc(100dvh-1rem)] sm:max-h-[90vh] flex flex-col">
+            <div className="flex shrink-0 justify-between items-center gap-2 px-4 py-4 sm:px-6 border-b border-slate-100 bg-slate-50/50">
+              <h3 className="text-base sm:text-lg font-bold text-slate-800">
                 {editId
                   ? "Edit Sawah & Sertifikat"
                   : "Tambah Sawah & Sertifikat Baru"}
@@ -923,8 +959,9 @@ export default function Sawah() {
 
             <form
               onSubmit={handleSubmit}
-              className="p-6 space-y-5 overflow-y-auto flex-1"
+              className="flex min-h-0 flex-1 flex-col"
             >
+              <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-4 pb-6 sm:p-6">
               {/* BAGIAN DATA FISIK SAWAH */}
               <div className="space-y-4">
                 <h4 className="text-xs font-bold uppercase tracking-wider text-emerald-700 flex items-center gap-1.5">
@@ -1023,6 +1060,49 @@ export default function Sawah() {
                     className="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-emerald-500 outline-none text-sm resize-none"
                   />
                 </div>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">
+                  Foto Lahan (Opsional)
+                </label>
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => {
+                      const file = e.target.files ? e.target.files[0] : null;
+                      setFotoFile(file);
+                      setHapusFoto(false);
+                      setFotoPreview(file ? URL.createObjectURL(file) : "");
+                    }}
+                    className="w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-semibold file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100 transition-all cursor-pointer"
+                  />
+                  {(fotoPreview || (!hapusFoto && fotoUrl)) && (
+                    <div className="flex w-full shrink-0 items-center gap-2 sm:w-auto">
+                      <img
+                        src={fotoPreview || fotoUrl}
+                        alt="Pratinjau foto lahan"
+                        className="h-16 w-24 rounded-xl border border-slate-200 object-cover"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setFotoFile(null);
+                          setFotoPreview("");
+                          setHapusFoto(true);
+                        }}
+                        className="text-xs font-semibold text-red-600 hover:underline cursor-pointer"
+                      >
+                        Hapus foto
+                      </button>
+                    </div>
+                  )}
+                </div>
+                <p className="text-[11px] text-slate-500 mt-1">
+                  Foto tampil pada kartu beranda dan halaman detail lahan.
+                  Maksimal 5 MB.
+                </p>
               </div>
 
               <hr className="border-slate-200" />
@@ -1163,18 +1243,20 @@ export default function Sawah() {
                 ))}
               </div>
 
-              {/* Footer sticky agar tombol simpan tetap terjangkau. */}
-              <div className="sticky bottom-0 z-10 -mx-6 -mb-6 mt-2 px-6 py-3 bg-white border-t border-slate-200 flex justify-end gap-3">
+              </div>
+
+              {/* Footer tetap terlihat di bawah area scroll. */}
+              <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-slate-200 bg-white px-4 py-3 sm:flex-row sm:justify-end sm:gap-3 sm:px-6">
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="px-5 py-2.5 text-slate-600 font-medium hover:bg-slate-100 rounded-xl transition-colors cursor-pointer text-sm"
+                  className="w-full px-5 py-2.5 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 rounded-xl cursor-pointer sm:w-auto"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-medium rounded-xl shadow-sm transition-all cursor-pointer text-sm"
+                  className="w-full px-5 py-2.5 bg-emerald-600 text-sm font-medium text-white shadow-sm transition-all hover:bg-emerald-700 rounded-xl cursor-pointer sm:w-auto"
                 >
                   Simpan Sawah & Sertifikat
                 </button>
@@ -1186,10 +1268,10 @@ export default function Sawah() {
 
       {/* MODAL PREVIEW PETA */}
       {mapPreview && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl overflow-hidden flex flex-col h-[80vh] border border-slate-200">
-            <div className="flex justify-between items-center px-6 py-4 border-b border-slate-100 bg-slate-50/50">
-              <h3 className="text-lg font-bold text-slate-800 flex items-center gap-2">
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-2 sm:p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl overflow-hidden flex flex-col h-[80dvh] sm:h-[80vh] border border-slate-200">
+            <div className="flex shrink-0 justify-between items-center px-4 py-4 sm:px-6 border-b border-slate-100 bg-slate-50/50">
+              <h3 className="text-base sm:text-lg font-bold text-slate-800 flex items-center gap-2">
                 <Map className="text-emerald-500" /> Peta Lokasi Sawah
               </h3>
               <button

@@ -72,9 +72,15 @@ interface Props {
   isOpen: boolean;
   onClose: () => void;
   onSave: (signatureDataUrl: string) => void;
+  title?: string;
 }
 
-export default function TandaTanganModal({ isOpen, onClose, onSave }: Props) {
+export default function TandaTanganModal({
+  isOpen,
+  onClose,
+  onSave,
+  title = "Tanda Tangan Penyewa",
+}: Props) {
   const sigCanvas = useRef<SignatureCanvas>(null);
 
   const clear = () => sigCanvas.current?.clear();
@@ -104,7 +110,7 @@ export default function TandaTanganModal({ isOpen, onClose, onSave }: Props) {
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden animate-in zoom-in-95">
         <div className="flex justify-between items-center px-4 py-3 border-b border-slate-100 bg-slate-50">
           <h3 className="font-bold text-slate-800 text-sm">
-            Tanda Tangan Penyewa
+            {title}
           </h3>
           <button
             onClick={onClose}

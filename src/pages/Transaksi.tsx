@@ -38,12 +38,14 @@ import {
   MessageCircle,
   RotateCw,
   ArrowUpDown,
+  FileSignature,
 } from "lucide-react";
 
 import FormTransaksiModal from "../components/transaksi/FormTransaksiModal";
 import PembayaranModal from "../components/transaksi/PembayaranModal";
 import LogBulananModal from "../components/transaksi/LogBulananModal";
 import NotaPreviewModal from "../components/transaksi/NotaPreviewModal";
+import KontrakPreviewModal from "../components/transaksi/KontrakPreviewModal";
 import TandaTanganModal from "../components/transaksi/TandaTanganModal";
 
 // PocketBase menolak field yang tidak dikenal di koleksinya. Pesan errornya
@@ -109,6 +111,7 @@ export default function Transaksi() {
   const [isLogModalOpen, setIsLogModalOpen] = useState(false);
 
   const [notaTrx, setNotaTrx] = useState<TransaksiSewa | null>(null);
+  const [kontrakTrx, setKontrakTrx] = useState<TransaksiSewa | null>(null);
 
   const [isPayModalOpen, setIsPayModalOpen] = useState(false);
   const [payTrx, setPayTrx] = useState<TransaksiSewa | null>(null);
@@ -950,6 +953,13 @@ export default function Transaksi() {
                       <Printer size={14} /> Nota
                     </button>
                     <button
+                      onClick={() => setKontrakTrx(trx)}
+                      className="p-2 bg-indigo-50 text-indigo-600 rounded-lg text-xs font-medium border border-indigo-100 flex items-center gap-1 cursor-pointer"
+                      title="Kontrak"
+                    >
+                      <FileSignature size={14} /> Kontrak
+                    </button>
+                    <button
                       onClick={() => openLogModal(trx)}
                       className="p-2 bg-blue-50 text-blue-600 rounded-lg text-xs font-medium border border-blue-100 flex items-center gap-1 cursor-pointer"
                       title="Log"
@@ -1180,6 +1190,14 @@ export default function Transaksi() {
                             <Printer size={16} />
                           </button>
 
+                          <button
+                            onClick={() => setKontrakTrx(trx)}
+                            className="p-2 text-indigo-600 bg-indigo-50 hover:bg-indigo-600 hover:text-white rounded-xl transition-all cursor-pointer shadow-xs"
+                            title="Lihat Kontrak"
+                          >
+                            <FileSignature size={16} />
+                          </button>
+
                           {trx.status_bayar !== "lunas" &&
                             trx.status === "aktif" && (
                               <button
@@ -1335,7 +1353,6 @@ export default function Transaksi() {
         onDeletePayment={handleDeletePayment}
         formatRupiah={formatRupiah}
         formatDate={formatDate}
-        getTodayString={getTodayString}
       />
 
       <LogBulananModal
@@ -1363,6 +1380,13 @@ export default function Transaksi() {
           toast("Link nota dicopy!", "success");
         }}
       />
+
+      {kontrakTrx && (
+        <KontrakPreviewModal
+          trx={kontrakTrx}
+          onClose={() => setKontrakTrx(null)}
+        />
+      )}
 
       <TandaTanganModal
         isOpen={isTtdModalOpen}

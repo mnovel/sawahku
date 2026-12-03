@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
   X,
   Wallet,
@@ -6,7 +7,9 @@ import {
   Calendar,
   Banknote,
   Trash2,
+  ReceiptText,
 } from "lucide-react";
+import KuitansiPreviewModal from "./KuitansiPreviewModal";
 
 interface RiwayatBayar {
   id: string;
@@ -26,7 +29,6 @@ interface Props {
   onDeletePayment: (pay: RiwayatBayar) => void;
   formatRupiah: (val: string | number) => string;
   formatDate: (dateStr: string) => string;
-  getTodayString: () => string;
 }
 
 export default function PembayaranModal({
@@ -40,8 +42,12 @@ export default function PembayaranModal({
   onDeletePayment,
   formatRupiah,
   formatDate,
-  getTodayString,
 }: Props) {
+  const [kuitansi, setKuitansi] = useState<{
+    pay: RiwayatBayar;
+    nomor: string;
+  } | null>(null);
+
   if (!isOpen || !payTrx) return null;
 
   const sisa = payTrx.harga_sewa - (payTrx.nominal_dibayar || 0);
@@ -114,13 +120,16 @@ export default function PembayaranModal({
                     <input
                       required
                       type="date"
-                      min={getTodayString()}
                       value={payForm.tanggal}
                       onChange={(e) =>
                         setPayForm({ ...payForm, tanggal: e.target.value })
                       }
                       className="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 outline-none"
                     />
+                    <p className="text-[11px] text-slate-500 mt-1">
+                      Boleh tanggal lampau untuk mencatat setoran yang sudah
+                      terjadi.
+                    </p>
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-slate-500 mb-1 uppercase tracking-wider">
@@ -186,7 +195,7 @@ export default function PembayaranModal({
               </div>
             ) : (
               <div className="space-y-3">
-                {payList.map((pay) => (
+                {payList.map((pay, index) => (
                   <div
                     key={pay.id}
                     className="flex justify-between items-center p-4 bg-white border border-slate-200 rounded-xl hover:border-emerald-300 transition-colors"
@@ -204,13 +213,29 @@ export default function PembayaranModal({
                         </p>
                       )}
                     </div>
-                    <button
-                      onClick={() => onDeletePayment(pay)}
-                      className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors cursor-pointer"
-                      title="Hapus Setoran"
-                    >
-                      <Trash2 size={16} />
-                    </button>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        onClick={() =>
+                          setKuitansi({
+                            pay,
+                            nomor: `KWT-${String(pay.id || index + 1)
+                              .slice(0, 8)
+                              .toUpperCase()}`,
+                          })
+                        }
+                        className="p-2 text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors cursor-pointer"
+                        title="Kuitansi"
+                      >
+                        <ReceiptText size={16} />
+                      </button>
+                      <button
+                        onClick={() => onDeletePayment(pay)}
+                        className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors cursor-pointer"
+                        title="Hapus Setoran"
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -218,6 +243,15 @@ export default function PembayaranModal({
           </div>
         </div>
       </div>
+
+      {kuitansi && (
+        <KuitansiPreviewModal
+          trx={payTrx}
+          pembayaran={kuitansi.pay}
+          nomor={kuitansi.nomor}
+          onClose={() => setKuitansi(null)}
+        />
+      )}
     </div>
   );
 }

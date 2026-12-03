@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
+import usePageTitle from "../hooks/usePageTitle";
 import { ROUTES } from "../routes";
 import { useAuth } from "../contexts/AuthContext";
 import { pb } from "../lib/pb"; // <-- 1. IMPORT PB
@@ -94,10 +95,11 @@ export default function DashboardLayout() {
     return `${currentMenuName} - Admin ${appName}`;
   };
 
+  usePageTitle(getPageTitle());
+
   return (
     <div className="flex h-screen bg-slate-50 font-sans overflow-hidden">
       <Helmet>
-        <title>{getPageTitle()}</title>
         <meta name="robots" content="noindex, nofollow" />
       </Helmet>
 

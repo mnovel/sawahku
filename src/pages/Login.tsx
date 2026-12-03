@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useAuth } from "../contexts/AuthContext";
 import useSetting from "../hooks/useSetting";
+import usePageTitle from "../hooks/usePageTitle";
 import { Link, useNavigate } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { ROUTES } from "../routes";
@@ -42,11 +43,12 @@ export default function Login() {
     ? `Login Administrator - ${setting.nama_aplikasi}`
     : "Login Administrator - Sawahku";
 
+  usePageTitle(pageTitle);
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-emerald-950 to-slate-900 flex items-center justify-center p-4 relative font-sans selection:bg-emerald-500 selection:text-white">
       {/* PENGATURAN META / HELMET */}
       <Helmet>
-        <title>{pageTitle}</title>
         <meta
           name="description"
           content="Halaman masuk khusus administrator dan pengelola sistem manajemen lahan sawah."

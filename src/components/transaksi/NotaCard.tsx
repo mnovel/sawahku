@@ -122,6 +122,9 @@ const getTerbilang = (nilai: number) => {
 export default function NotaCard({ trx, payList = [] }: Props) {
   const { setting } = useSetting();
   const [sertifikatList, setSertifikatList] = useState<SertifikatType[]>([]);
+  const ttdPengelola = setting?.ttd_pengelola
+    ? pb.files.getURL(setting as any, setting.ttd_pengelola)
+    : "/ttd-pemilik.webp";
 
   useEffect(() => {
     async function fetchSertifikat() {
@@ -167,31 +170,31 @@ export default function NotaCard({ trx, payList = [] }: Props) {
   return (
     <div
       id="print-section"
-      className="bg-white rounded-2xl shadow-xl w-full max-w-[210mm] mx-auto min-h-[297mm] p-6 sm:p-8 relative border border-slate-200 print:shadow-none print:border-none print:p-0 print:min-h-0 print:w-full print:max-w-full text-slate-800"
+      className="relative mx-auto box-border w-full max-w-[210mm] rounded-2xl border border-slate-200 bg-white p-[8mm] text-slate-800 shadow-xl print:shadow-none print:border-none print:p-0 print:min-h-0 print:w-full print:max-w-full"
     >
       {/* STEMPEL STATUS */}
-      <div className="absolute top-[120px] right-[30px] pointer-events-none select-none print:top-[130px] print:right-[40px] z-50">
+      <div className="absolute top-[112px] right-[16px] pointer-events-none select-none print:top-[124px] print:right-[24px] z-50">
         {isLunas ? (
-          <div className="border-4 border-emerald-600 text-emerald-600 font-black text-xl uppercase px-6 py-2 rounded-lg rotate-[-12deg] tracking-widest flex items-center gap-2 bg-white shadow-sm">
-            <CheckCircle2 size={28} /> LUNAS
+          <div className="border-4 border-emerald-600 text-emerald-600 font-black text-base uppercase px-4 py-1.5 rounded-lg rotate-[-12deg] tracking-widest flex items-center gap-1.5 bg-white shadow-sm">
+            <CheckCircle2 size={22} /> LUNAS
           </div>
         ) : isDP ? (
-          <div className="border-4 border-amber-600 text-amber-600 font-black text-xl uppercase px-6 py-2 rounded-lg rotate-[-12deg] tracking-widest flex items-center gap-2 bg-white shadow-sm">
-            <AlertCircle size={28} /> DP / SEBAGIAN
+          <div className="border-4 border-amber-600 text-amber-600 font-black text-base uppercase px-4 py-1.5 rounded-lg rotate-[-12deg] tracking-widest flex items-center gap-1.5 bg-white shadow-sm">
+            <AlertCircle size={22} /> DP / SEBAGIAN
           </div>
         ) : (
-          <div className="border-4 border-red-600 text-red-600 font-black text-xl uppercase px-6 py-2 rounded-lg rotate-[-12deg] tracking-widest flex items-center gap-2 bg-white shadow-sm">
-            <AlertCircle size={28} /> BELUM BAYAR
+          <div className="border-4 border-red-600 text-red-600 font-black text-base uppercase px-4 py-1.5 rounded-lg rotate-[-12deg] tracking-widest flex items-center gap-1.5 bg-white shadow-sm">
+            <AlertCircle size={22} /> BELUM BAYAR
           </div>
         )}
       </div>
 
       {/* KOP NOTA */}
-      <div className="border-b-4 border-slate-800 pb-4 mb-6 flex justify-between items-start relative z-10">
+      <div className="border-b-4 border-slate-800 pb-2 mb-3 flex justify-between items-start relative z-10">
         <div>
           <div className="flex items-center gap-3 mb-1">
             <span className="text-3xl">🌾</span>
-            <h2 className="text-3xl font-black tracking-tight text-slate-900 uppercase">
+            <h2 className="text-xl font-black tracking-tight text-slate-900 uppercase">
               {setting?.nama_aplikasi || "SAWAH APP"}
             </h2>
           </div>
@@ -215,13 +218,13 @@ export default function NotaCard({ trx, payList = [] }: Props) {
       </div>
 
       {/* INFORMASI PIHAK & METADATA */}
-      <div className="grid grid-cols-2 gap-6 mb-6">
+      <div className="grid grid-cols-2 gap-3 mb-2">
         <div className="flex gap-4">
           <div className="flex-shrink-0">
             <img
               src={qrCodeApiUrl}
               alt={`QR Code ${trxCode}`}
-              className="w-20 h-20 rounded-lg border-2 border-slate-200 bg-white p-1"
+              className="w-16 h-16 rounded-lg border-2 border-slate-200 bg-white p-1"
               loading="lazy"
               crossOrigin="anonymous"
             />
@@ -229,7 +232,7 @@ export default function NotaCard({ trx, payList = [] }: Props) {
               Scan Validasi
             </p>
           </div>
-          <div className="space-y-3 text-sm">
+          <div className="space-y-1.5 text-xs">
             <div>
               <p className="text-slate-500 text-xs font-semibold uppercase tracking-wider">
                 Tanggal Cetak
@@ -249,11 +252,11 @@ export default function NotaCard({ trx, payList = [] }: Props) {
           </div>
         </div>
 
-        <div className="bg-slate-50 p-3 rounded-xl border border-slate-200">
+        <div className="bg-slate-50 p-2 rounded-xl border border-slate-200">
           <p className="text-[10px] font-bold uppercase text-slate-500 tracking-wider mb-2 flex items-center gap-1">
             <User size={14} /> Ditagihkan Kepada:
           </p>
-          <p className="font-bold text-slate-900 text-lg leading-tight">
+          <p className="font-bold text-slate-900 text-base leading-tight">
             {trx.expand?.penyewa?.nama || trx.penyewa_nama || "-"}
           </p>
           {trx.expand?.penyewa?.kontak && (
@@ -272,12 +275,12 @@ export default function NotaCard({ trx, payList = [] }: Props) {
       </div>
 
       {/* DETAIL OBJEK SEWA */}
-      <div className="mb-5 relative z-10">
-        <h3 className="text-sm font-bold text-slate-800 border-b-2 border-slate-200 pb-2 mb-3 flex items-center gap-2">
+      <div className="mb-2 relative z-10">
+        <h3 className="text-sm font-bold text-slate-800 border-b-2 border-slate-200 pb-1.5 mb-2 flex items-center gap-2">
           <Sprout size={16} className="text-emerald-600" /> Detail Objek Sewa
         </h3>
 
-        <div className="bg-emerald-50/60 p-3 rounded-t-xl border border-emerald-100 border-b-0 grid grid-cols-2 gap-4">
+        <div className="bg-emerald-50/60 p-2 rounded-t-xl border border-emerald-100 border-b-0 grid grid-cols-2 gap-4">
           <div>
             <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">
               Nama Lahan / Blok
@@ -303,7 +306,7 @@ export default function NotaCard({ trx, payList = [] }: Props) {
         </div>
 
         <div className="border border-slate-200 rounded-b-xl overflow-hidden bg-white">
-          <div className="bg-slate-100 px-4 py-2 border-b border-slate-200 flex justify-between items-center">
+          <div className="bg-slate-100 px-3 py-1.5 border-b border-slate-200 flex justify-between items-center">
             <p className="text-[11px] font-bold text-slate-600 uppercase tracking-wider flex items-center gap-1.5">
               <FileText size={14} className="text-slate-500" /> Rincian
               Legalitas Tanah
@@ -331,18 +334,18 @@ export default function NotaCard({ trx, payList = [] }: Props) {
                     key={cert.id || idx}
                     className="hover:bg-slate-50 transition-colors"
                   >
-                    <td className="p-2 pl-4">
+                    <td className="py-1.5 pl-3">
                       <span className="inline-flex items-center px-2 py-1 rounded-md bg-emerald-50 text-emerald-700 font-bold uppercase tracking-wider border border-emerald-200 text-[10px]">
                         {cert.tipe_hak}
                       </span>
                     </td>
-                    <td className="p-2 font-mono font-medium text-slate-700">
+                    <td className="py-1.5 font-mono font-medium text-slate-700">
                       {cert.nib}
                     </td>
-                    <td className="p-2 font-bold text-slate-900">
+                    <td className="py-1.5 font-bold text-slate-900">
                       {Number(cert.luas || 0).toLocaleString("id-ID")} m²
                     </td>
-                    <td className="p-2 text-center">
+                    <td className="py-1.5 text-center">
                       <div className="flex items-center justify-center gap-2">
                         {cert.url_bhumi && (
                           <a
@@ -379,13 +382,13 @@ export default function NotaCard({ trx, payList = [] }: Props) {
       </div>
 
       {/* PERIODE SEWA */}
-      <div className="mb-5 relative z-10">
-        <h3 className="text-sm font-bold text-slate-800 border-b-2 border-slate-200 pb-2 mb-3 flex items-center gap-2">
+      <div className="mb-2 relative z-10">
+        <h3 className="text-sm font-bold text-slate-800 border-b-2 border-slate-200 pb-1.5 mb-2 flex items-center gap-2">
           <FileText size={16} className="text-blue-600" /> Periode & Ketentuan
           Sewa
         </h3>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <div className="bg-slate-50 p-3 rounded-lg border border-slate-200">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+          <div className="bg-slate-50 p-2 rounded-lg border border-slate-200">
             <p className="text-[10px] font-bold text-slate-500 uppercase">
               Mulai Sewa
             </p>
@@ -393,7 +396,7 @@ export default function NotaCard({ trx, payList = [] }: Props) {
               {formatDate(trx.tanggal_mulai)}
             </p>
           </div>
-          <div className="bg-slate-50 p-3 rounded-lg border border-slate-200">
+          <div className="bg-slate-50 p-2 rounded-lg border border-slate-200">
             <p className="text-[10px] font-bold text-slate-500 uppercase">
               Jumlah Musim
             </p>
@@ -401,7 +404,7 @@ export default function NotaCard({ trx, payList = [] }: Props) {
               {trx.jumlah_musim || 1} Musim
             </p>
           </div>
-          <div className="bg-slate-50 p-3 rounded-lg border border-slate-200">
+          <div className="bg-slate-50 p-2 rounded-lg border border-slate-200">
             <p className="text-[10px] font-bold text-slate-500 uppercase">
               Selesai / Panen
             </p>
@@ -409,7 +412,7 @@ export default function NotaCard({ trx, payList = [] }: Props) {
               {trx.tanggal_panen ? formatDate(trx.tanggal_panen) : "-"}
             </p>
           </div>
-          <div className="bg-slate-50 p-3 rounded-lg border border-slate-200">
+          <div className="bg-slate-50 p-2 rounded-lg border border-slate-200">
             <p className="text-[10px] font-bold text-slate-500 uppercase">
               Jatuh Tempo
             </p>
@@ -425,12 +428,12 @@ export default function NotaCard({ trx, payList = [] }: Props) {
       </div>
 
       {/* RINCIAN BIAYA */}
-      <div className="mb-5 relative z-10">
-        <h3 className="text-sm font-bold text-slate-800 border-b-2 border-slate-200 pb-2 mb-3 flex items-center gap-2">
+      <div className="mb-2 relative z-10">
+        <h3 className="text-sm font-bold text-slate-800 border-b-2 border-slate-200 pb-1.5 mb-2 flex items-center gap-2">
           <Building2 size={16} className="text-amber-600" /> Rincian Pembayaran
         </h3>
 
-        <div className="flex flex-col md:flex-row gap-4">
+        <div className="flex flex-col sm:flex-row gap-4">
           <div className="flex-1">
             {payList.length > 0 ? (
               <div className="border border-slate-200 rounded-lg overflow-hidden text-xs">
@@ -445,13 +448,13 @@ export default function NotaCard({ trx, payList = [] }: Props) {
                   <tbody className="divide-y divide-slate-100 bg-white">
                     {payList.map((rb, idx) => (
                       <tr key={idx} className="text-slate-600">
-                        <td className="p-2 pl-3 whitespace-nowrap">
+                        <td className="py-1.5 pl-2 whitespace-nowrap">
                           {formatDate(rb.tanggal)}
                         </td>
-                        <td className="p-2 text-slate-500">
+                        <td className="py-1.5 text-slate-500">
                           {rb.keterangan || "Pembayaran"}
                         </td>
-                        <td className="p-2 text-right pr-3 font-bold text-emerald-600">
+                        <td className="py-1.5 text-right pr-2 font-bold text-emerald-600">
                           + Rp {rb.nominal.toLocaleString("id-ID")}
                         </td>
                       </tr>
@@ -466,8 +469,8 @@ export default function NotaCard({ trx, payList = [] }: Props) {
             )}
           </div>
 
-          <div className="w-full md:w-[320px]">
-            <div className="bg-slate-50 p-3 rounded-xl border border-slate-300 space-y-2">
+          <div className="w-full sm:w-[320px]">
+            <div className="bg-slate-50 p-2 rounded-xl border border-slate-300 space-y-1">
               <div className="flex justify-between items-center text-sm">
                 <span className="text-slate-600 font-medium">
                   Jumlah Musim
@@ -513,11 +516,11 @@ export default function NotaCard({ trx, payList = [] }: Props) {
               </div>
             </div>
 
-            <div className="mt-2 bg-amber-50 p-3 rounded-lg border border-amber-200">
+            <div className="mt-2 bg-amber-50 p-2 rounded-lg border border-amber-200">
               <p className="text-[10px] font-bold text-amber-800 uppercase tracking-wider mb-1">
                 Terbilang:
               </p>
-              <p className="text-sm font-semibold text-amber-900 italic">
+              <p className="text-xs font-semibold text-amber-900 italic">
                 "{getTerbilang(sisaTagihan > 0 ? sisaTagihan : totalDibayar)}"
               </p>
             </div>
@@ -526,8 +529,8 @@ export default function NotaCard({ trx, payList = [] }: Props) {
       </div>
 
       {/* AREA TANDA TANGAN */}
-      <div className="mt-6 pt-4 border-t-2 border-slate-200 grid grid-cols-2 gap-12 text-center text-sm relative z-10">
-        <div className="flex flex-col justify-end items-center h-32 relative">
+      <div className="mt-3 pt-2 border-t-2 border-slate-200 grid grid-cols-2 gap-12 text-center text-sm relative z-10">
+        <div className="flex flex-col justify-end items-center h-24 relative">
           <p className="text-slate-500 absolute top-0 w-full">
             Penyewa / Penerima
           </p>
@@ -537,7 +540,7 @@ export default function NotaCard({ trx, payList = [] }: Props) {
             <img
               src={trx.ttd_penyewa}
               alt="TTD Penyewa"
-              className="h-20 max-w-[80%] object-contain mb-1 relative z-10"
+              className="h-14 max-w-[80%] object-contain mb-1 relative z-10"
             />
           )}
 
@@ -546,10 +549,15 @@ export default function NotaCard({ trx, payList = [] }: Props) {
           </p>
         </div>
 
-        <div className="flex flex-col justify-end items-center h-32 relative">
+        <div className="flex flex-col justify-end items-center h-24 relative">
           <p className="text-slate-500 absolute top-0 w-full">
             Pengelola / Pemilik Sawah
           </p>
+          <img
+            src={ttdPengelola}
+            alt="Tanda tangan pengelola"
+            className="h-14 max-w-[80%] object-contain mb-1 relative z-10"
+          />
           <p className="font-bold text-slate-800 border-b border-slate-400 pb-1 mx-8 w-full relative z-20">
             {setting?.nama_pengelola || "Pengelola"}
           </p>
@@ -557,7 +565,7 @@ export default function NotaCard({ trx, payList = [] }: Props) {
       </div>
 
       {/* FOOTER */}
-      <div className="text-center text-[10px] text-slate-400 mt-6 pt-3 border-t border-slate-100 relative z-10">
+      <div className="text-center text-[9px] text-slate-400 mt-2 pt-1.5 border-t border-slate-100 relative z-10">
         <p className="font-semibold text-slate-500 mb-1 uppercase tracking-widest">
           Syarat & Ketentuan
         </p>

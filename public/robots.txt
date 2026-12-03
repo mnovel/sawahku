@@ -1,6 +1,11 @@
-# Izinkan semua perayap (crawler) mengakses situs
+# Izinkan semua perayap (crawler) mengakses situs.
+# /api/ sengaja TIDAK dilarang: Google/Bing membutuhkannya untuk merender
+# halaman React yang mengambil data lahan dari PocketBase.
 User-agent: *
 Allow: /
+Allow: /sawah/
+Allow: /images/
+Allow: /assets/
 
 # Larang mesin pencari merayapi halaman dashboard/admin privat,
 # halaman login, dan nota digital (halaman privat per transaksi)

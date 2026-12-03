@@ -1,4 +1,4 @@
-import { X, CreditCard, PenTool } from "lucide-react"; // Tambah ikon PenTool
+import { X, CreditCard, PenTool, Search } from "lucide-react"; // Tambah ikon PenTool
 import SearchableSelect from "../ui/SearchableSelect";
 
 interface Sawah {
@@ -50,7 +50,7 @@ export default function FormTransaksiModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90dvh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200">
         <div className="flex justify-between items-center px-6 py-4 border-b border-slate-100 bg-slate-50/50 shrink-0">
           <h3 className="text-lg font-bold text-slate-800">
             {editId ? "Edit Transaksi" : "Buat Transaksi Baru"}
@@ -65,8 +65,9 @@ export default function FormTransaksiModal({
 
         <form
           onSubmit={onSubmit}
-          className="p-6 space-y-4 overflow-y-auto flex-1"
+          className="flex min-h-0 flex-1 flex-col"
         >
+          <div className="flex-1 space-y-4 overflow-y-auto overscroll-contain p-6">
           {/* ... (Bagian form Sawah, Penyewa, Tanggal, Harga, Pembayaran tetap sama) ... */}
 
           <div>
@@ -109,10 +110,11 @@ export default function FormTransaksiModal({
               Pilih Penyewa
             </label>
             <SearchableSelect
+              icon={<Search size={18} />}
               value={form.penyewa}
               onChange={(v) => setForm({ ...form, penyewa: v })}
-              placeholder="-- Pilih Penyewa --"
-              ariaLabel="Pilih Penyewa"
+              placeholder="Cari atau pilih penyewa..."
+              ariaLabel="Cari atau pilih penyewa"
               inputClassName="bg-slate-50"
               options={availablePenyewa.map((p) => ({
                 value: p.id,
@@ -164,11 +166,32 @@ export default function FormTransaksiModal({
                 min={1}
                 step={1}
                 value={form.jumlah_musim}
+                inputMode="numeric"
                 onChange={(e) => {
+                  // Biarkan kosong saat diedit agar angka lama bisa dihapus
+                  // lebih dulu; nilai minimum dipulihkan saat blur.
+                  const raw = e.target.value.replace(/[^\d]/g, "");
+                  const musim = Number(raw);
+                  const totalBaru =
+                    raw !== "" && musim >= 1 && hargaPerMusim > 0
+                      ? formatRupiah(hargaPerMusim * musim)
+                      : form.harga_sewa;
+                  setForm({
+                    ...form,
+                    jumlah_musim: raw,
+                    harga_sewa: totalBaru,
+                    nominal_dibayar:
+                      form.status_bayar === "lunas"
+                        ? totalBaru
+                        : form.nominal_dibayar,
+                  });
+                }}
+                onBlur={() => {
                   const musim = Math.max(
                     1,
-                    Math.floor(Number(e.target.value) || 1),
+                    Math.floor(Number(form.jumlah_musim) || 1),
                   );
+                  if (String(musim) === form.jumlah_musim) return;
                   const totalBaru =
                     hargaPerMusim > 0
                       ? formatRupiah(hargaPerMusim * musim)
@@ -198,28 +221,17 @@ export default function FormTransaksiModal({
               </label>
               <input
                 required
+                readOnly
                 type="text"
                 inputMode="numeric"
                 value={form.harga_sewa}
-                onChange={(e) => {
-                  const newHarga = formatRupiah(e.target.value);
-                  setForm({
-                    ...form,
-                    harga_sewa: newHarga,
-                    nominal_dibayar:
-                      form.status_bayar === "lunas"
-                        ? newHarga
-                        : form.nominal_dibayar,
-                  });
-                }}
-                className="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none text-sm"
+                aria-readonly="true"
+                className="w-full px-4 py-2.5 bg-slate-100 border border-slate-300 rounded-xl outline-none text-sm font-medium text-slate-600 cursor-not-allowed"
               />
-              {jumlahMusim > 1 && (
-                <p className="text-[11px] text-slate-500 mt-1">
-                  {jumlahMusim} musim — total otomatis dari harga per musim,
-                  boleh disesuaikan.
-                </p>
-              )}
+              <p className="text-[11px] text-slate-500 mt-1">
+                Otomatis dari harga sawah × jumlah musim. Ubah harga di halaman
+                Sawah.
+              </p>
             </div>
           </div>
 
@@ -314,8 +326,10 @@ export default function FormTransaksiModal({
             )}
           </div>
 
-          {/* Footer sticky agar tombol aksi tetap terjangkau pada layar pendek. */}
-          <div className="sticky bottom-0 z-10 -mx-6 -mb-6 mt-2 px-6 py-3 bg-white border-t border-slate-200 flex flex-col-reverse sm:flex-row justify-end gap-2">
+          </div>
+
+          {/* Footer tetap di luar area gulir agar tombol selalu terlihat. */}
+          <div className="shrink-0 px-6 py-3 bg-white border-t border-slate-200 flex flex-col-reverse sm:flex-row justify-end gap-2">
             <button
               type="button"
               onClick={onClose}

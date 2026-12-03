@@ -1,6 +1,7 @@
 export const ROUTES = {
   HOME: "/",
   LOGIN: "/login",
+  SAWAH_DETAIL: (id: string) => `/sawah/${id}`,
   NOTA_DETAIL: (id: string) => `/nota/${id}`,
   ADMIN: {
     DASHBOARD: "/admin/dashboard",
